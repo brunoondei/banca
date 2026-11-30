@@ -88,19 +88,30 @@ let mag = ls.get('mag', CFG.COLLECTIONS[0]?.key || '');
 let tab = 'all';
 let swReady = false;
 
+const MESES = { jan: 'Janeiro', fev: 'Fevereiro', mar: 'Março', abr: 'Abril', mai: 'Maio', jun: 'Junho', jul: 'Julho', ago: 'Agosto', set: 'Setembro', out: 'Outubro', nov: 'Novembro', dez: 'Dezembro' };
 function parse(title, parentId, folders, col) {
   let t = String(title).replace(/\s+/g, ' ').replace(/^c[óo]pia de\s+/i, '').replace(/\.pdf$/i, '').trim();
-  const m = t.match(/^(.*?)\s*#\s*(\d+)\s*(.*)$/);
-  let name = col.name, num = null, rest = t;
-  if (m) { name = m[1].replace(/^revista\s+/i, '').trim() || col.name; num = parseInt(m[2], 10); rest = m[3]; }
+  let name = col.name, num = null, suf = '', rest = t;
+  const m = t.match(/^(.*?)\s*(?:#|\bed(?:i[çc][ãa]o)?\.?\s*|\bn[º°o]\.?\s*)(\d+)([a-z]?)\b\s*(.*)$/i) || t.match(/^(\D*?)\s*(\d+)([a-z]?)\b\s*(.*)$/i);
+  if (m) {
+    const nm = m[1].replace(/^revista\s+/i, '').replace(/[\s\-–—:]+$/, '').trim();
+    name = !nm || nm.toLowerCase() === col.name.toLowerCase() ? col.name : nm;
+    num = parseInt(m[2], 10); suf = (m[3] || '').toUpperCase(); rest = m[4];
+  }
   let when = '';
   const d = rest.match(/\(([^)]*)\)/);
   if (d) { when = d[1].replace('/', ' '); rest = rest.replace(d[0], ''); }
-  if (!when) { const y = rest.match(/\b(?:(janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+)?((?:19|20)\d\d)\b/i); if (y) { when = y[0]; rest = rest.replace(y[0], ''); } }
+  if (!when) {
+    const y = rest.match(/\b(?:(janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.?\s*[\/-]?\s*)?((?:19|20)\d\d)\b/i);
+    if (y) { const mo = y[1] ? (MESES[y[1].slice(0, 3).toLowerCase()] || y[1]) : ''; when = (mo ? mo[0].toUpperCase() + mo.slice(1).toLowerCase() + ' ' : '') + y[2]; rest = rest.replace(y[0], ''); }
+  }
   const who = rest.replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, '').trim();
+  const yr = parseInt((when.match(/(?:19|20)\d\d/) || [])[0], 10) || null;
   const cat = parentId === col.folder ? col.rootLabel : (folders[parentId] || 'Outras');
-  return { mag: name, num, who, when, cat, col: col.key };
+  return { mag: name, num, suf, who, when, yr, cat, col: col.key };
 }
+const label = i => i.num != null ? '#' + String(i.num).padStart(3, '0') + (i.suf || '') : '—';
+const short = i => `${i.mag}${i.num != null ? ' #' + i.num + (i.suf || '') : ''}`;
 function setMsg(text, btnLabel, fn) {
   const el = $('#msg'); el.textContent = text || '';
   if (text && btnLabel) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = btnLabel; b.onclick = fn; el.append(document.createElement('br'), b); }
@@ -209,15 +220,35 @@ function card(i) {
   const src = coverSrc(i);
   return `<button class="ed" type="button" data-id="${esc(i.id)}">
     ${saved.has(i.id) ? '<span class="pill">no aparelho</span>' : ''}
-    <div class="cov"><div class="ph"><span class="mag">${esc(i.mag)}</span><span class="num">${i.num != null ? '#' + String(i.num).padStart(3, '0') : '—'}</span></div>${src ? `<img alt="" loading="lazy" src="${esc(src)}" data-c="${esc(i.id)}">` : ''}</div>
+    <div class="cov"><div class="ph"><span class="mag">${esc(i.mag)}</span><span class="num">${label(i)}</span></div>${src ? `<img alt="" loading="lazy" src="${esc(src)}" data-c="${esc(i.id)}">` : ''}</div>
     ${pct ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}
-    <div class="meta"><div class="who">${esc(i.who || (i.num != null ? i.mag + ' #' + i.num : i.title))}</div><div class="when">${esc(i.when || '')}${i.size ? (i.when ? ' · ' : '') + mb(i.size) : ''}</div></div>
+    <div class="meta"><div class="who">${esc(i.who || short(i))}</div><div class="when">${esc(i.when || '')}${i.size ? (i.when ? ' · ' : '') + mb(i.size) : ''}</div></div>
   </button>`;
 }
+function subgroups(arr) {
+  if (arr.length < 24) return [['', arr]];
+  const out = new Map();
+  const dated = arr.filter(i => i.yr).length / arr.length >= .7;
+  for (const i of arr) {
+    let k;
+    if (dated) k = i.yr ? (i.yr >= 2000 ? 'Anos 2000' : 'Anos ' + String(i.yr).slice(2, 3) + '0') : 'Sem data';
+    else if (i.num != null) { const a = Math.floor((i.num - 1) / 50) * 50 + 1; k = `Edições ${a} a ${a + 49}`; }
+    else k = 'Outras';
+    if (!out.has(k)) out.set(k, []); out.get(k).push(i);
+  }
+  return [...out.entries()];
+}
+function applyTheme() {
+  const c = CFG.COLLECTIONS.find(x => x.key === mag) || {}; const th = c.theme || {};
+  const r = document.documentElement.style;
+  r.setProperty('--y', th.bg || '#ffd400'); r.setProperty('--topink', th.ink || '#111'); r.setProperty('--r', th.accent || '#e30613');
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = th.bg || '#ffd400';
+}
 function render() {
+  applyTheme();
   const cols = CFG.COLLECTIONS;
   if (!cols.some(c => c.key === mag)) mag = cols[0]?.key || '';
-  $('#tabs').innerHTML = cols.length > 1 ? cols.map(c => `<button class="tab" type="button" data-k="${esc(c.key)}" aria-pressed="${c.key === mag}">${esc(c.name)}</button>`).join('') : '';
+  $('#tabs').innerHTML = cols.length > 1 ? cols.map(c => `<button class="tab" type="button" data-k="${esc(c.key)}" aria-pressed="${c.key === mag}">${esc(c.name)}<small>${items.filter(i => i.col === c.key).length || ''}</small></button>`).join('') : '';
   const mine = items.filter(i => i.col === mag);
   const cats = []; mine.forEach(i => { if (!cats.includes(i.cat)) cats.push(i.cat); });
   const rank = c => c === (cols.find(x => x.key === mag) || {}).rootLabel ? '0' : '1' + c;
@@ -244,7 +275,10 @@ function render() {
     if (!list.length) html += `<p class="empty">Nada encontrado.</p>`;
     else {
       const groups = {}; list.forEach(i => (groups[i.cat] = groups[i.cat] || []).push(i));
-      for (const [c, arr] of Object.entries(groups)) html += `<h2>${esc(c)} <small style="font:600 15px Archivo;color:var(--mute)">${arr.length}</small></h2><div class="grid">${arr.map(card).join('')}</div>`;
+      for (const [c, arr] of Object.entries(groups)) {
+        html += `<h2>${esc(c)} <small>${arr.length}</small></h2>`;
+        for (const [sub, part] of subgroups(arr)) html += (sub ? `<h3>${esc(sub)}</h3>` : '') + `<div class="grid">${part.map(card).join('')}</div>`;
+      }
     }
   }
   $('#lib').innerHTML = html;
@@ -271,38 +305,70 @@ function failed(text, label, fn) {
   loading(true, text); $('#loading .spin').style.display = 'none';
   const b = $('#lbtn'); b.hidden = !label; if (label) { b.textContent = label; b.onclick = fn; }
 }
-async function download(item) {
+async function download(item, onProgress) {
   const r = await api(`files/${encodeURIComponent(item.id)}?alt=media&supportsAllDrives=true`);
   const total = Number(r.headers.get('content-length')) || item.size || 0;
-  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
-  const rd = r.body.getReader(), parts = []; let got = 0, last = 0;
+  if (!r.body || !r.body.getReader) return await r.blob();
+  const rd = r.body.getReader(); let blob = new Blob([]), parts = [], pending = 0, got = 0, last = 0;
   for (;;) {
     const { done, value } = await rd.read(); if (done) break;
-    parts.push(value); got += value.length;
-    if (total && performance.now() - last > 200) { last = performance.now(); $('#ltext').textContent = `Baixando do Drive… ${Math.min(99, Math.round(got / total * 100))}%\n${mb(got)} de ${mb(total)}`; }
+    parts.push(value); pending += value.length; got += value.length;
+    if (pending > 16 * 1048576) { blob = new Blob([blob, ...parts]); parts = []; pending = 0; }
+    if (onProgress && performance.now() - last > 250) { last = performance.now(); onProgress(got, total); }
   }
-  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
+  return new Blob([blob, ...parts], { type: 'application/pdf' });
+}
+class BlobRange extends pdfjsLib.PDFDataRangeTransport {
+  constructor(blob) { super(blob.size, null); this.blob = blob; }
+  requestDataRange(begin, end) { this.blob.slice(begin, end).arrayBuffer().then(b => this.onDataRange(begin, new Uint8Array(b))); }
+}
+const PDFOPTS = { wasmUrl: BASE, standardFontDataUrl: BASE, useSystemFonts: true, isEvalSupported: false, rangeChunkSize: 1 << 20, disableAutoFetch: true, disableStream: true };
+const AUTO_SAVE = 60 * 1048576;
+let saving = null;
+async function saveOffline(item) {
+  if (saving || saved.has(item.id)) return;
+  saving = item.id; $('#dl').textContent = '0%';
+  try {
+    const blob = await download(item, (g, t) => { if (t) $('#dl').textContent = Math.round(g / t * 100) + '%'; });
+    if (await iput('pdfs', item.id, blob)) { saved.set(item.id, blob.size); hint('Edição guardada no aparelho'); try { navigator.storage?.persist?.(); } catch {} }
+    else hint('Não coube no aparelho. Libere espaço na aba Baixadas.');
+  } catch (e) { hint(e instanceof AuthNeeded ? 'Sessão expirada: entre de novo para baixar' : 'O download falhou'); }
+  saving = null; dlButton();
+}
+function dlButton() {
+  const b = $('#dl'); const it = R.item;
+  if (!it || !$('#reader').classList.contains('on')) return;
+  if (saved.has(it.id)) { b.textContent = '✓'; b.disabled = true; b.title = 'Guardada no aparelho'; }
+  else if (saving === it.id) { b.disabled = true; }
+  else { b.textContent = '⤓'; b.disabled = false; b.title = 'Baixar para ler offline'; }
 }
 async function openItem(item) {
   if (!item) return;
   enterReader(); showUI(false);
-  $('#rtitle').textContent = `${item.mag}${item.num != null ? ' #' + item.num : ''}${item.who ? ' · ' + item.who : ''}`;
+  $('#rtitle').textContent = short(item) + (item.who ? ' · ' + item.who : '');
   sheet.innerHTML = ''; $('#lbtn').hidden = true; $('#loading .spin').style.display = ''; loading(true, 'Abrindo…');
+  R.item = item; dlButton();
   try {
-    const blob = await iget('pdfs', item.id);
-    let bytes;
-    if (blob) bytes = new Uint8Array(await blob.arrayBuffer());
-    else {
+    let blob = await iget('pdfs', item.id);
+    if (!blob) {
       if (!navigator.onLine) { failed('Você está sem internet e esta edição ainda não foi baixada para o aparelho.'); return; }
-      loading(true, 'Baixando do Drive…');
-      bytes = await download(item);
-      if (await iput('pdfs', item.id, new Blob([bytes], { type: 'application/pdf' }))) saved.set(item.id, bytes.length);
-      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+      if (!token()) throw new AuthNeeded();
+      if (item.size && item.size <= AUTO_SAVE) {
+        // edições menores: baixa inteira e guarda, abre na hora depois
+        blob = await download(item, (g, t) => { if (t) $('#ltext').textContent = `Baixando do Drive… ${Math.min(99, Math.round(g / t * 100))}%\n${mb(g)} de ${mb(t)}`; });
+        if (await iput('pdfs', item.id, blob)) saved.set(item.id, blob.size);
+        try { navigator.storage?.persist?.(); } catch {}
+      }
     }
-    await openBytes(bytes, item);
+    if (blob) await openSource({ range: new BlobRange(blob) }, item);
+    else {
+      // edições grandes: lê direto do Drive, página por página
+      loading(true, `Abrindo direto do Drive (${mb(item.size)})…\nAs páginas carregam conforme você lê. Para ler offline, toque em ⤓.`);
+      await openSource({ url: API + 'files/' + encodeURIComponent(item.id) + '?alt=media&supportsAllDrives=true', httpHeaders: { Authorization: 'Bearer ' + token() }, length: item.size || undefined }, item);
+    }
+    dlButton();
   } catch (e) {
-    if (e instanceof AuthNeeded) { failed('Sua sessão com o Google expirou.', 'Entrar de novo', () => needAuth({ do: 'open', id: item.id })); return; }
+    if (e instanceof AuthNeeded || /401|unauthori/i.test(e && e.message || '')) { ls.del('token'); failed('Sua sessão com o Google expirou.', 'Entrar de novo', () => needAuth({ do: 'open', id: item.id })); return; }
     failed('Não deu para abrir esta edição. ' + (e.message || ''), 'Tentar de novo', () => openItem(item));
   }
 }
@@ -317,12 +383,12 @@ let uiT; function showUI(autoHide) { $('#reader').classList.remove('hide'); clea
 function toggleUI() { $('#reader').classList.contains('hide') ? showUI(false) : $('#reader').classList.add('hide'); }
 
 function enterReader() { $('#reader').classList.add('on'); try { if (location.hash !== '#leitura') location.hash = 'leitura'; } catch {} }
-async function openBytes(bytes, item) {
+async function openSource(src, item) {
   $('#loading .spin').style.display = ''; $('#lbtn').hidden = true;
   loading(true, 'Preparando as páginas…');
   if (R.doc) { try { R.doc.destroy(); } catch {} }
   cache.clear();
-  R.doc = await pdfjsLib.getDocument({ data: bytes, wasmUrl: BASE, standardFontDataUrl: BASE, useSystemFonts: true, isEvalSupported: false }).promise;
+  R.doc = await pdfjsLib.getDocument({ ...PDFOPTS, ...src }).promise;
   R.item = item;
   const n = R.doc.numPages;
   R.sizes = new Array(n).fill(null);
@@ -531,6 +597,7 @@ function closeReader() {
   cache.clear(); sheet.innerHTML = ''; render();
 }
 $('#close').onclick = closeReader;
+$('#dl').onclick = () => { if (R.item) saveOffline(R.item); };
 $('#fab').onclick = closeReader;
 window.addEventListener('hashchange', () => { if (location.hash !== '#leitura') closeReader(); });
 let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (R.doc && $('#reader').classList.contains('on')) { cache.clear(); layoutSpreads(curPage()); show(); } }, 200); });

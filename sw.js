@@ -1,5 +1,5 @@
 // Banca: guarda o app para funcionar offline e as capas das revistas.
-const SHELL = 'banca-shell-v2';
+const SHELL = 'banca-shell-v3';
 const COVERS = 'banca-covers-v1';
 const FILES = [
   './', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',

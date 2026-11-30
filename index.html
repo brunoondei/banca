@@ -29,28 +29,31 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,s
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--r);outline-offset:2px}
-.top{background:var(--y);color:#111;padding:max(18px,env(safe-area-inset-top)) max(5vw,16px) 0}
+.top{background:var(--y);color:var(--topink,#111);transition:background .3s;padding:max(18px,env(safe-area-inset-top)) max(5vw,16px) 0}
 .brand{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:400 clamp(44px,9vw,76px)/.95 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
 h1 span{color:var(--r)}
 .sub{margin:6px 0 0;font-weight:600}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
-.btn{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #111;background:#111;color:var(--y);font-weight:800}
-.btn.ghost{background:transparent;color:#111}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--topink,#111);background:var(--topink,#111);color:var(--y);font-weight:800}
+.btn.ghost{background:transparent;color:var(--topink,#111)}
 .tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
-.tab{flex:none;min-height:44px;padding:0 16px;border:0;background:transparent;color:#111;font-weight:800;border-bottom:4px solid transparent}
-.tab[aria-pressed=true]{border-color:#111}
+.tab{flex:none;min-height:52px;padding:0 18px 0 0;margin-right:14px;border:0;background:transparent;color:var(--topink,#111);font:400 30px/1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:uppercase;opacity:.45;border-bottom:5px solid transparent}
+.tab small{font:800 12px Archivo,sans-serif;margin-left:6px;vertical-align:super;letter-spacing:0}
+.tab[aria-pressed=true]{opacity:1;border-color:var(--topink,#111)}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
 .bar input{flex:1 1 220px;min-height:44px;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 .status{font-size:14px;color:var(--mute)}
 .status b{color:var(--ink)}
 .msg{margin:16px max(5vw,16px) 0;padding:14px 16px;border-radius:12px;background:var(--card);border-left:5px solid var(--r);font-size:15px}
 .msg:empty{display:none}
-.msg button{margin-top:8px}
+.msg button{margin-top:8px}.msg .btn,.welcome .btn{background:var(--r);border-color:var(--r);color:#fff}
 h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:24px max(5vw,16px) 10px;letter-spacing:.3px}
+h2 small{font:600 15px Archivo,sans-serif;color:var(--mute)}
+h3{font:800 14px/1.2 Archivo,sans-serif;color:var(--mute);margin:18px max(5vw,16px) 8px;padding-top:10px;border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:0 max(5vw,16px) 40px}
 .ed{position:relative;display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 18px rgba(0,0,0,.06)}
-.cov{aspect-ratio:3/4;background:var(--y);color:#111;display:flex;flex-direction:column;justify-content:space-between;padding:10px;position:relative}
+.cov{aspect-ratio:3/4;background:var(--y);color:var(--topink,#111);display:flex;flex-direction:column;justify-content:space-between;padding:10px;position:relative}
 .cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cov .mag{font-weight:800;font-size:13px}
 .cov .num{font:400 56px/.9 Anton,Impact,sans-serif;color:var(--r)}
@@ -59,7 +62,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:24px max(5vw,16px) 10px;lett
 .ed .when{font-size:13px;color:var(--mute);white-space:nowrap}
 .pill{position:absolute;top:8px;right:8px;z-index:1;font-size:12px;font-weight:800;background:#111;color:var(--y);padding:2px 8px;border-radius:999px}
 .prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--r)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px max(5vw,16px) 0}.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}.chip[aria-pressed=true]{background:#111;color:var(--y);border-color:#111}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px max(5vw,16px) 0}.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .welcome{margin:28px max(5vw,16px);padding:24px;border-radius:16px;background:var(--card);max-width:560px}.welcome h2{margin:0 0 8px}.welcome p{margin:0 0 16px;color:var(--mute)}
 .cov .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px}
 .empty{padding:30px max(5vw,16px);color:var(--mute)}
@@ -74,6 +77,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:24px max(5vw,16px) 10px;lett
 .rbot{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #reader.hide .rbar{opacity:0;pointer-events:none}
 #reader.hide .rtop{transform:translateY(-100%)}#reader.hide .rbot{transform:translateY(100%)}
+.ib:disabled{opacity:.6}
 .ib{min-width:44px;min-height:44px;border-radius:10px;border:0;background:#222;color:#fff;font-weight:800;padding:0 12px}
 .rtitle{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #slider{flex:1;accent-color:var(--y);height:44px}
@@ -113,6 +117,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:24px max(5vw,16px) 10px;lett
   <div class="rbar rtop">
     <button class="ib" id="close" type="button" aria-label="Voltar para a estante">‹ Estante</button>
     <div class="rtitle" id="rtitle"></div>
+    <button class="ib" id="dl" type="button" aria-label="Baixar para ler offline" title="Baixar para ler offline">⤓</button>
     <button class="ib" id="mode" type="button" aria-label="Página simples ou dupla">Auto</button>
   </div>
   <div class="rbar rbot">
