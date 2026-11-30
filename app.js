@@ -1,7 +1,7 @@
-import * as pdfjsLib from './pdfjs/pdf.min.mjs';
+import * as pdfjsLib from './pdf.min.mjs';
 {
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.min.mjs', import.meta.url).href;
-const BASE = new URL('./pdfjs/', import.meta.url).href;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', import.meta.url).href;
+const BASE = new URL('./', import.meta.url).href;
 const CFG = window.BANCA || { CLIENT_ID: '', COLLECTIONS: [] };
 const API = 'https://www.googleapis.com/drive/v3/';
 
@@ -274,7 +274,7 @@ async function openBytes(bytes, item) {
   loading(true, 'Preparando as páginas…');
   if (R.doc) { try { R.doc.destroy(); } catch {} }
   cache.clear();
-  R.doc = await pdfjsLib.getDocument({ data: bytes, wasmUrl: BASE + 'wasm/', standardFontDataUrl: BASE + 'standard_fonts/', useSystemFonts: true, isEvalSupported: false }).promise;
+  R.doc = await pdfjsLib.getDocument({ data: bytes, wasmUrl: BASE, standardFontDataUrl: BASE, useSystemFonts: true, isEvalSupported: false }).promise;
   R.item = item;
   const n = R.doc.numPages;
   R.sizes = new Array(n).fill(null);

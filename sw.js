@@ -1,10 +1,10 @@
 // Banca: guarda o app para funcionar offline e as capas das revistas.
-const SHELL = 'banca-shell-v1';
+const SHELL = 'banca-shell-v2';
 const COVERS = 'banca-covers-v1';
 const FILES = [
   './', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs'
+  'pdf.min.mjs', 'pdf.worker.min.mjs'
 ];
 
 self.addEventListener('install', e => {
