@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Banca</title>
+<meta name="theme-color" content="#ffd400">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Banca">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: banca de jornal paulistana, direta, sem enfeite; a revista é a estrela.
+IDEA: a estante de uma banca, lombadas e capas em fila, numeração grande de capa.
+PICTURE: a própria grade de edições, números em Anton gigantes como selo de capa.
+COLOUR and TYPE: amarelo Bizz #ffd400, preto, vermelho #e30613; Anton + Archivo.
+LAYOUT: faixa amarela com título e filtros, grade de cards; leitor em tela preta cheia.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ea,#111);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5d5a52,#a5a29a);--y:#ffd400;--r:#e30613;--line:light-dark(#e3ded0,#2c2c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+.top{background:var(--y);color:#111;padding:max(18px,env(safe-area-inset-top)) max(5vw,16px) 0}
+.brand{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(44px,9vw,76px)/.95 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
+h1 span{color:var(--r)}
+.sub{margin:6px 0 0;font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #111;background:#111;color:var(--y);font-weight:800}
+.btn.ghost{background:transparent;color:#111}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+.tab{flex:none;min-height:44px;padding:0 16px;border:0;background:transparent;color:#111;font-weight:800;border-bottom:4px solid transparent}
+.tab[aria-pressed=true]{border-color:#111}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.bar input{flex:1 1 220px;min-height:44px;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.status{font-size:14px;color:var(--mute)}
+.status b{color:var(--ink)}
+.msg{margin:16px max(5vw,16px) 0;padding:14px 16px;border-radius:12px;background:var(--card);border-left:5px solid var(--r);font-size:15px}
+.msg:empty{display:none}
+.msg button{margin-top:8px}
+h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:24px max(5vw,16px) 10px;letter-spacing:.3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:0 max(5vw,16px) 40px}
+.ed{position:relative;display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 18px rgba(0,0,0,.06)}
+.cov{aspect-ratio:3/4;background:var(--y);color:#111;display:flex;flex-direction:column;justify-content:space-between;padding:10px;position:relative}
+.cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cov .mag{font-weight:800;font-size:13px}
+.cov .num{font:400 56px/.9 Anton,Impact,sans-serif;color:var(--r)}
+.ed .meta{padding:8px 10px 10px}
+.ed .who{font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ed .when{font-size:13px;color:var(--mute);white-space:nowrap}
+.pill{position:absolute;top:8px;right:8px;z-index:1;font-size:12px;font-weight:800;background:#111;color:var(--y);padding:2px 8px;border-radius:999px}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--r)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px max(5vw,16px) 0}.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}.chip[aria-pressed=true]{background:#111;color:var(--y);border-color:#111}
+.welcome{margin:28px max(5vw,16px);padding:24px;border-radius:16px;background:var(--card);max-width:560px}.welcome h2{margin:0 0 8px}.welcome p{margin:0 0 16px;color:var(--mute)}
+.cov .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px}
+.empty{padding:30px max(5vw,16px);color:var(--mute)}
+/* leitor */
+#reader{position:fixed;inset:0;background:#0b0b0b;z-index:10;display:none;color:#eee}
+#reader.on{display:block}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#sheet{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#sheet canvas{display:block;background:#222}
+.rbar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-left));background:rgba(10,10,10,.86);transition:opacity .2s,transform .2s;z-index:2}
+.rtop{top:0;padding-top:max(10px,env(safe-area-inset-top))}
+.rbot{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#reader.hide .rbar{opacity:0;pointer-events:none}
+#reader.hide .rtop{transform:translateY(-100%)}#reader.hide .rbot{transform:translateY(100%)}
+.ib{min-width:44px;min-height:44px;border-radius:10px;border:0;background:#222;color:#fff;font-weight:800;padding:0 12px}
+.rtitle{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slider{flex:1;accent-color:var(--y);height:44px}
+#plabel{font-size:14px;white-space:nowrap;min-width:92px;text-align:right}
+#loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;z-index:3}
+#loading.on{display:flex}
+.spin{width:46px;height:46px;border-radius:50%;border:5px solid #333;border-top-color:var(--y);animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.rbar{transition:none}}
+#fab{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s}
+#reader.hide #fab{opacity:1;pointer-events:auto}
+#hint{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 14px;border-radius:999px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#hint.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div><h1>Banca<span>.</span></h1><p class="sub">Sua coleção de revistas, em uma estante só.</p></div>
+    <div class="tools">
+      <button class="btn ghost" id="refresh" type="button">Atualizar do Drive</button>
+      <button class="btn" id="login" type="button" hidden>Entrar com Google</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="Buscar por número, artista, ano…" aria-label="Buscar">
+  <span class="status" id="status"></span>
+</div>
+<div class="chips" id="chips"></div>
+<div class="msg" id="msg"></div>
+<main id="lib"></main>
+
+<section id="reader" aria-label="Leitor">
+  <div id="stage"><div id="sheet"></div></div>
+  <div class="rbar rtop">
+    <button class="ib" id="close" type="button" aria-label="Voltar para a estante">‹ Estante</button>
+    <div class="rtitle" id="rtitle"></div>
+    <button class="ib" id="mode" type="button" aria-label="Página simples ou dupla">Auto</button>
+  </div>
+  <div class="rbar rbot">
+    <button class="ib" id="prev" type="button" aria-label="Anterior">‹</button>
+    <input id="slider" type="range" min="0" max="0" value="0" aria-label="Página">
+    <span id="plabel"></span>
+    <button class="ib" id="next" type="button" aria-label="Próxima">›</button>
+  </div>
+  <div id="loading"><div class="spin"></div><div id="ltext" style="white-space:pre-line;max-width:440px">Carregando…</div><button class="btn" id="lbtn" type="button" hidden style="background:var(--y);color:#111;border-color:var(--y)"></button></div>
+  <div id="hint"></div>
+  <button id="fab" type="button" aria-label="Voltar para a estante">‹</button>
+</section>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
