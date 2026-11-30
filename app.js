@@ -150,6 +150,53 @@ async function refresh() {
 }
 
 /* ---------- estante ---------- */
+const noCover = new Set();
+let ncT;
+function coverFailed(id) {
+  noCover.add(id);
+  // tira do cache a resposta ruim, para tentar de novo na próxima atualização
+  try { caches.open('banca-covers-v1').then(c => c.delete(new URL('cover/' + id, location.href).href)); } catch {}
+  clearTimeout(ncT); ncT = setTimeout(coverBar, 400);
+}
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.dataset.c) { coverFailed(t.dataset.c); t.remove(); } }, true);
+function missingCovers() { return items.filter(i => i.col === mag && !thumbs[i.id] && (noCover.has(i.id) || (swReady && !i.thumb))); }
+let genning = false;
+function coverBar() {
+  if (genning || $('#reader').classList.contains('on')) return;
+  const miss = missingCovers();
+  if (!miss.length) { if ($('#msg').dataset.k === 'cov') { setMsg(''); $('#msg').dataset.k = ''; } return; }
+  if ($('#msg').textContent && $('#msg').dataset.k !== 'cov') return;
+  setMsg(`${miss.length} ${miss.length === 1 ? 'capa não veio' : 'capas não vieram'} do Drive. Posso gerar a partir do PDF. Leva alguns segundos por edição e é melhor no Wi-Fi.`, 'Gerar capas', () => genCovers(miss));
+  $('#msg').dataset.k = 'cov';
+}
+async function coverFromPdf(item) {
+  const t = token(); if (!t) throw new AuthNeeded();
+  const doc = await pdfjsLib.getDocument({
+    url: API + 'files/' + encodeURIComponent(item.id) + '?alt=media&supportsAllDrives=true',
+    httpHeaders: { Authorization: 'Bearer ' + t }, length: item.size || undefined,
+    rangeChunkSize: 1 << 18, disableAutoFetch: true, disableStream: true,
+    wasmUrl: BASE, standardFontDataUrl: BASE, useSystemFonts: true, isEvalSupported: false
+  }).promise;
+  try {
+    const page = await doc.getPage(1); const v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: 360 / v1.width });
+    const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .78));
+    if (blob) { await iput('thumbs', item.id, blob); thumbs[item.id] = URL.createObjectURL(blob); noCover.delete(item.id); }
+  } finally { try { doc.destroy(); } catch {} }
+}
+async function genCovers(list) {
+  if (genning) return;
+  if (!token()) { needAuth({ do: 'refresh' }); return; }
+  genning = true; let ok = 0, n = 0;
+  for (const it of list) {
+    n++; setMsg(`Gerando capas… ${n} de ${list.length}`); $('#msg').dataset.k = 'cov';
+    try { await coverFromPdf(it); ok++; } catch (e) { if (e instanceof AuthNeeded) { genning = false; needAuth({ do: 'refresh' }); return; } }
+  }
+  genning = false; setMsg(ok === list.length ? '' : `Gerei ${ok} de ${list.length} capas. As que faltam aparecem quando você abrir a edição.`);
+  render();
+}
 function coverSrc(i) {
   if (thumbs[i.id]) return thumbs[i.id];
   if (!swReady) return '';
@@ -162,7 +209,7 @@ function card(i) {
   const src = coverSrc(i);
   return `<button class="ed" type="button" data-id="${esc(i.id)}">
     ${saved.has(i.id) ? '<span class="pill">no aparelho</span>' : ''}
-    <div class="cov"><div class="ph"><span class="mag">${esc(i.mag)}</span><span class="num">${i.num != null ? '#' + String(i.num).padStart(3, '0') : '—'}</span></div>${src ? `<img alt="" loading="lazy" src="${esc(src)}" onerror="this.remove()">` : ''}</div>
+    <div class="cov"><div class="ph"><span class="mag">${esc(i.mag)}</span><span class="num">${i.num != null ? '#' + String(i.num).padStart(3, '0') : '—'}</span></div>${src ? `<img alt="" loading="lazy" src="${esc(src)}" data-c="${esc(i.id)}">` : ''}</div>
     ${pct ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}
     <div class="meta"><div class="who">${esc(i.who || (i.num != null ? i.mag + ' #' + i.num : i.title))}</div><div class="when">${esc(i.when || '')}${i.size ? (i.when ? ' · ' : '') + mb(i.size) : ''}</div></div>
   </button>`;
@@ -201,6 +248,7 @@ function render() {
     }
   }
   $('#lib').innerHTML = html;
+  clearTimeout(ncT); ncT = setTimeout(coverBar, 1500);
   const at = ls.get('listedAt', 0);
   if (!refreshing) $('#status').innerHTML = items.length ? `<b>${mine.length}</b> edições${at ? ' · atualizado em ' + new Date(at).toLocaleDateString('pt-BR') : ''}` : '';
 }
