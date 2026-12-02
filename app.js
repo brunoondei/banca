@@ -219,7 +219,7 @@ function card(i) {
   const pct = pg && pg.n ? Math.round((pg.p + 1) / pg.n * 100) : 0;
   const src = coverSrc(i);
   return `<button class="ed" type="button" data-id="${esc(i.id)}">
-    ${saved.has(i.id) ? '<span class="pill">no aparelho</span>' : ''}
+    ${saved.has(i.id) ? (tab === 'saved' ? `<span class="pill rm" role="button" aria-label="Remover do aparelho">✕ remover · ${mb(saved.get(i.id) || i.size)}</span>` : '<span class="pill">no aparelho</span>') : ''}
     <div class="cov"><div class="ph"><span class="mag">${esc(i.mag)}</span><span class="num">${label(i)}</span></div>${src ? `<img alt="" loading="lazy" src="${esc(src)}" data-c="${esc(i.id)}">` : ''}</div>
     ${pct ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}
     <div class="meta"><div class="who">${esc(i.who || short(i))}</div><div class="when">${esc(i.when || '')}${i.size ? (i.when ? ' · ' : '') + mb(i.size) : ''}</div></div>
@@ -270,7 +270,7 @@ function render() {
     if (reading.length && !q && tab === 'all') html += `<h2>Continuar lendo</h2><div class="grid">${reading.map(card).join('')}</div>`;
     if (tab === 'saved') {
       const tot = list.reduce((a, i) => a + (saved.get(i.id) || 0), 0);
-      html += `<p class="empty" style="padding-bottom:0">${list.length} edições ocupando ${mb(tot)} neste aparelho. ${list.length ? '<button class="btn ghost" type="button" id="wipe" style="color:var(--ink);border-color:var(--ink)">Apagar todas do aparelho</button>' : ''}</p>`;
+      html += `<p class="empty" style="padding-bottom:0">${list.length} ${list.length === 1 ? 'edição ocupando' : 'edições ocupando'} ${mb(tot)} neste aparelho. ${list.length ? '<button class="btn ghost" type="button" id="wipe" style="color:var(--ink);border-color:var(--ink)">Apagar todas do aparelho</button>' : ''}</p>`;
     }
     if (!list.length) html += `<p class="empty">Nada encontrado.</p>`;
     else {
@@ -296,6 +296,12 @@ $('#lib').addEventListener('click', async e => {
     if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Toque de novo para confirmar'; return; }
     for (const k of saved.keys()) await idel('pdfs', k);
     saved.clear(); render(); return;
+  }
+  const rm = e.target.closest('.pill.rm');
+  if (rm) {
+    const id = rm.closest('.ed').dataset.id;
+    if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = 'toque de novo p/ confirmar'; setTimeout(() => { if (rm.isConnected) render(); }, 3500); return; }
+    await removeDownload(id); render(); return;
   }
   const b = e.target.closest('.ed'); if (b) openItem(items.find(i => i.id === b.dataset.id));
 });
@@ -341,6 +347,9 @@ function dlButton() {
   if (saved.has(it.id)) { b.textContent = '✓'; b.disabled = true; b.title = 'Guardada no aparelho'; }
   else if (saving === it.id) { b.disabled = true; }
   else { b.textContent = '⤓'; b.disabled = false; b.title = 'Baixar para ler offline'; }
+}
+async function removeDownload(id) {
+  await idel('pdfs', id); saved.delete(id);
 }
 async function openItem(item) {
   if (!item) return;
@@ -594,10 +603,11 @@ function closeReader() {
   if (location.hash === '#leitura') { try { history.back(); } catch {} }
   R.tasks.forEach(t => { try { t.cancel(); } catch {} });
   if (R.doc) { try { R.doc.destroy(); } catch {} R.doc = null; }
-  cache.clear(); sheet.innerHTML = ''; render();
+  cache.clear(); sheet.innerHTML = '';
+  render();
 }
 $('#close').onclick = closeReader;
-$('#dl').onclick = () => { if (R.item) saveOffline(R.item); };
+$('#dl').onclick = () => { if (R.item && !saved.has(R.item.id)) saveOffline(R.item); };
 $('#fab').onclick = closeReader;
 window.addEventListener('hashchange', () => { if (location.hash !== '#leitura') closeReader(); });
 let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (R.doc && $('#reader').classList.contains('on')) { cache.clear(); layoutSpreads(curPage()); show(); } }, 200); });
